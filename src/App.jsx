@@ -9,6 +9,9 @@ import {
   ChartNoAxesCombined,
   Settings,
   Search,
+  Minus,
+  Trash2,
+  CreditCard,
   Bell,
   Plus,
   ArrowUpRight,
@@ -20,6 +23,7 @@ import {
   AlertTriangle,
   X,
 } from 'lucide-react'
+import PosScreen from './PosScreen.jsx'
 import './App.css'
 
 const navigation = [
@@ -170,6 +174,10 @@ function App() {
         </header>
 
         <div className="dashboard-content">
+          {activePage === 'Sales' || activePage === 'New sale' ? (
+            <PosScreen />
+          ) : (
+            <>
           <div className="page-heading">
             <div>
               <span className="eyebrow">OVERVIEW</span>
@@ -384,6 +392,8 @@ function App() {
             <span>Making business simpler, every day.</span>
             <span className="demo-label">DEMO DATA</span>
           </footer>
+            </>
+          )}
         </div>
       </section>
     </main>
