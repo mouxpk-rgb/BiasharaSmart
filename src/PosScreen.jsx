@@ -298,6 +298,51 @@ function PosScreen() {
           </div>
         </section>
       </div>
+
+      <section className="pos-history glass-panel">
+        <div className="pos-section-heading">
+          <div>
+            <h3>Sales history</h3>
+            <p>Review completed transactions</p>
+          </div>
+          <span>{sales.length} transactions</span>
+        </div>
+
+        {sales.length === 0 ? (
+          <div className="pos-history-empty">
+            <ShoppingCart size={28} />
+            <strong>No sales recorded yet</strong>
+            <span>Completed sales will appear here.</span>
+          </div>
+        ) : (
+          <div className="pos-history-table-wrap">
+            <table className="pos-history-table">
+              <thead>
+                <tr>
+                  <th>Receipt</th>
+                  <th>Date</th>
+                  <th>Items</th>
+                  <th>Payment</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...sales].reverse().map((sale) => (
+                  <tr key={sale.receiptNumber}>
+                    <td>{sale.receiptNumber}</td>
+                    <td>{new Date(sale.date).toLocaleString('en-KE')}</td>
+                    <td>
+                      {sale.items.reduce((sum, item) => sum + item.quantity, 0)}
+                    </td>
+                    <td>{sale.paymentMethod}</td>
+                    <td><strong>{money(sale.total)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
