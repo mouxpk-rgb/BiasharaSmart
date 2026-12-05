@@ -9,17 +9,6 @@ import {
   CreditCard,
 } from 'lucide-react'
 
-const sampleProducts = [
-  { id: 1, name: 'Sugar 1kg', category: 'Groceries', price: 180, stock: 35 },
-  { id: 2, name: 'Cooking Oil 1L', category: 'Groceries', price: 320, stock: 22 },
-  { id: 3, name: 'Maize Flour 2kg', category: 'Groceries', price: 165, stock: 40 },
-  { id: 4, name: 'Milk 500ml', category: 'Dairy', price: 65, stock: 28 },
-  { id: 5, name: 'Bread', category: 'Bakery', price: 70, stock: 18 },
-  { id: 6, name: 'Tea Leaves 250g', category: 'Groceries', price: 145, stock: 15 },
-  { id: 7, name: 'Soap', category: 'Household', price: 120, stock: 30 },
-  { id: 8, name: 'Rice 1kg', category: 'Groceries', price: 210, stock: 25 },
-]
-
 const money = (amount) =>
   new Intl.NumberFormat('en-KE', {
     style: 'currency',
@@ -28,8 +17,7 @@ const money = (amount) =>
   }).format(amount)
 
  
-function PosScreen() {
-  const [products, setProducts] = useState(sampleProducts)
+function PosScreen({ products, setProducts }) {
   const [cart, setCart] = useState([])
   const [sales, setSales] = useState([])
   const [lastSale, setLastSale] = useState(null)
@@ -75,7 +63,7 @@ function PosScreen() {
   }
 
   const total = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+    (sum, item) => sum + item.sellingPrice * item.quantity,
     0
   )
 
@@ -98,9 +86,9 @@ function PosScreen() {
       items: cart.map((item) => ({
         id: item.id,
         name: item.name,
-        price: item.price,
+        price: item.sellingPrice,
         quantity: item.quantity,
-        lineTotal: item.price * item.quantity,
+        lineTotal: item.sellingPrice * item.quantity,
       })),
       total,
       paymentMethod,
@@ -203,7 +191,7 @@ function PosScreen() {
                 </span>
                 <strong>{product.name}</strong>
                 <span>{product.category}</span>
-                <b>{money(product.price)}</b>
+                <b>{money(product.sellingPrice)}</b>
                 <small>{product.stock} in stock</small>
               </button>
             ))}
@@ -235,7 +223,7 @@ function PosScreen() {
                 <div className="pos-cart-item" key={item.id}>
                   <div className="pos-cart-info">
                     <strong>{item.name}</strong>
-                    <span>{money(item.price)} each</span>
+                    <span>{money(item.sellingPrice)} each</span>
                   </div>
 
                   <div className="pos-quantity">
@@ -253,7 +241,7 @@ function PosScreen() {
                   </div>
 
                   <strong className="pos-line-total">
-                    {money(item.price * item.quantity)}
+                    {money(item.sellingPrice * item.quantity)}
                   </strong>
 
                   <button

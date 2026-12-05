@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import PosScreen from './PosScreen.jsx'
 import ProductsScreen from './ProductsScreen.jsx'
+import { initialProducts } from './productsData.js'
 import './App.css'
 
 const navigation = [
@@ -59,6 +60,7 @@ const money = (amount) =>
 
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
+  const [inventoryProducts, setInventoryProducts] = useState(initialProducts)
   const [menuOpen, setMenuOpen] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
 
@@ -176,9 +178,9 @@ function App() {
 
         <div className="dashboard-content">
           {activePage === 'Sales' || activePage === 'New sale' ? (
-            <PosScreen />
+            <PosScreen products={inventoryProducts} setProducts={setInventoryProducts} />
           ) : activePage === 'Products & Stock' ? (
-            <ProductsScreen />
+            <ProductsScreen products={inventoryProducts} setProducts={setInventoryProducts} />
           ) : (
             <>
           <div className="page-heading">
