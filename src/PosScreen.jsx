@@ -17,12 +17,11 @@ const money = (amount) =>
   }).format(amount)
 
  
-function PosScreen({ products, setProducts }) {
+function PosScreen({ products, setProducts, sales, setSales }) {
   const [cart, setCart] = useState([])
-  const [sales, setSales] = useState([])
-  const [lastSale, setLastSale] = useState(null)
   const [search, setSearch] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
+  const lastSale = sales[sales.length - 1] ?? null
 
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(search.toLowerCase())
@@ -105,7 +104,6 @@ function PosScreen({ products, setProducts }) {
     )
 
     setSales((current) => [...current, sale])
-    setLastSale(sale)
     setCart([])
   }
 

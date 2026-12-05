@@ -61,6 +61,7 @@ const money = (amount) =>
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
   const [inventoryProducts, setInventoryProducts] = useState(initialProducts)
+  const [sales, setSales] = useState([])
   const [menuOpen, setMenuOpen] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
 
@@ -178,7 +179,7 @@ function App() {
 
         <div className="dashboard-content">
           {activePage === 'Sales' || activePage === 'New sale' ? (
-            <PosScreen products={inventoryProducts} setProducts={setInventoryProducts} />
+            <PosScreen products={inventoryProducts} setProducts={setInventoryProducts} sales={sales} setSales={setSales} />
           ) : activePage === 'Products & Stock' ? (
             <ProductsScreen products={inventoryProducts} setProducts={setInventoryProducts} />
           ) : (
