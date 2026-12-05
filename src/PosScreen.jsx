@@ -29,11 +29,14 @@ const money = (amount) =>
 
  
 function PosScreen() {
+  const [products, setProducts] = useState(sampleProducts)
   const [cart, setCart] = useState([])
+  const [sales, setSales] = useState([])
+  const [lastSale, setLastSale] = useState(null)
   const [search, setSearch] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
 
-  const filteredProducts = sampleProducts.filter((product) =>
+  const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(search.toLowerCase())
   )
 
@@ -79,7 +82,42 @@ function PosScreen() {
   const recordSale = () => {
     if (cart.length === 0) return
 
-    alert(`Demo sale recorded!\nTotal: ${money(total)}\nPayment: ${paymentMethod}`)
+    const stockIsAvailable = cart.every((item) => {
+      const product = products.find((entry) => entry.id === item.id)
+      return product && item.quantity <= product.stock
+    })
+
+    if (!stockIsAvailable) {
+      alert('Not enough stock available. Please update the cart.')
+      return
+    }
+
+    const sale = {
+      receiptNumber: `BS-${Date.now()}`,
+      date: new Date().toISOString(),
+      items: cart.map((item) => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        lineTotal: item.price * item.quantity,
+      })),
+      total,
+      paymentMethod,
+    }
+
+    setProducts((current) =>
+      current.map((product) => {
+        const soldItem = cart.find((item) => item.id === product.id)
+
+        return soldItem
+          ? { ...product, stock: product.stock - soldItem.quantity }
+          : product
+      })
+    )
+
+    setSales((current) => [...current, sale])
+    setLastSale(sale)
     setCart([])
   }
 
@@ -93,6 +131,45 @@ function PosScreen() {
           <p>Select products and add them to the customer's order.</p>
         </div>
       </div>
+
+      {lastSale && (
+        <section className="pos-receipt glass-panel">
+          <div className="pos-receipt-header">
+            <div>
+              <span className="eyebrow">SALE COMPLETED</span>
+              <h3>Payment received successfully</h3>
+              <p>Receipt: {lastSale.receiptNumber}</p>
+            </div>
+            <strong className="pos-receipt-status">Completed</strong>
+          </div>
+
+          <div className="pos-receipt-details">
+            <span>Date: {new Date(lastSale.date).toLocaleString('en-KE')}</span>
+            <span>Payment: {lastSale.paymentMethod}</span>
+          </div>
+
+          <div className="pos-receipt-items">
+            {lastSale.items.map((item) => (
+              <div className="pos-receipt-item" key={item.id}>
+                <span>{item.name} × {item.quantity}</span>
+                <strong>{money(item.lineTotal)}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="pos-receipt-total">
+            <span>Total paid</span>
+            <strong>{money(lastSale.total)}</strong>
+          </div>
+
+          <button
+            className="primary-button"
+            onClick={() => setLastSale(null)}
+          >
+            <Plus size={18} /> Start next sale
+          </button>
+        </section>
+      )}
 
       <div className="pos-layout">
         <section className="pos-products glass-panel">
