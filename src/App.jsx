@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react'
 import PosScreen from './PosScreen.jsx'
+import ProductsScreen from './ProductsScreen.jsx'
 import './App.css'
 
 const navigation = [
@@ -176,6 +177,8 @@ function App() {
         <div className="dashboard-content">
           {activePage === 'Sales' || activePage === 'New sale' ? (
             <PosScreen />
+          ) : activePage === 'Products & Stock' ? (
+            <ProductsScreen />
           ) : (
             <>
           <div className="page-heading">
