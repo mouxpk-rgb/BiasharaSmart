@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import { supabase } from './lib/supabase'
 import {
   Plus,
   Minus,
@@ -17,11 +18,14 @@ const money = (amount) =>
   }).format(amount)
 
  
-function PosScreen({ products, setProducts, sales, setSales }) {
+function PosScreen({ products, setProducts, sales, setSales, businessId }) {
   const [cart, setCart] = useState([])
   const [search, setSearch] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
-  const lastSale = sales[sales.length - 1] ?? null
+  const [saving, setSaving] = useState(false)
+  const [saleError, setSaleError] = useState('')
+  const [showReceipt, setShowReceipt] = useState(false)
+  const lastSale = showReceipt ? sales[sales.length - 1] ?? null : null
 
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(search.toLowerCase())
@@ -66,8 +70,13 @@ function PosScreen({ products, setProducts, sales, setSales }) {
     0
   )
 
-  const recordSale = () => {
-    if (cart.length === 0) return
+  const recordSale = async () => {
+    if (cart.length === 0 || saving) return
+
+    if (!businessId) {
+      setSaleError('Your business account could not be identified.')
+      return
+    }
 
     const stockIsAvailable = cart.every((item) => {
       const product = products.find((entry) => entry.id === item.id)
@@ -75,39 +84,114 @@ function PosScreen({ products, setProducts, sales, setSales }) {
     })
 
     if (!stockIsAvailable) {
-      alert('Not enough stock available. Please update the cart.')
+      setSaleError('Not enough stock available. Please update the cart.')
       return
     }
 
-    const sale = {
-      receiptNumber: `BS-${Date.now()}`,
-      date: new Date().toISOString(),
-      items: cart.map((item) => ({
-        id: item.id,
-        name: item.name,
-        price: item.sellingPrice,
-        quantity: item.quantity,
-        lineTotal: item.sellingPrice * item.quantity,
-      })),
-      total,
-      paymentMethod,
-    }
+    const cartSnapshot = [...cart]
+    setSaving(true)
+    setSaleError('')
 
-    setProducts((current) =>
-      current.map((product) => {
-        const soldItem = cart.find((item) => item.id === product.id)
-
-        return soldItem
-          ? { ...product, stock: product.stock - soldItem.quantity }
-          : product
+    try {
+      const { data, error } = await supabase.rpc('record_business_sale', {
+        p_business_id: businessId,
+        p_payment_method: paymentMethod,
+        p_items: cartSnapshot.map((item) => ({
+          product_id: item.id,
+          quantity: item.quantity,
+        })),
       })
-    )
 
-    setSales((current) => [...current, sale])
-    setCart([])
+      if (error) throw error
+
+      const { data: savedRow, error: fetchError } = await supabase
+        .from('sales')
+        .select(`
+          id,
+          receipt_number,
+          sold_at,
+          payment_method,
+          total,
+          sale_items (
+            id,
+            product_id,
+            product_name,
+            unit_price,
+            quantity,
+            line_total
+          )
+        `)
+        .eq('id', data.sale_id)
+        .single()
+
+      let savedSale
+
+      if (fetchError) {
+        console.error('Receipt details loading failed:', fetchError.message)
+
+        savedSale = {
+          id: data.sale_id,
+          receiptNumber: data.receipt_number,
+          date: new Date().toISOString(),
+          paymentMethod,
+          total: Number(data.total),
+          items: cartSnapshot.map((item) => ({
+            id: item.id,
+            name: item.name,
+            price: item.sellingPrice,
+            quantity: item.quantity,
+            lineTotal: item.sellingPrice * item.quantity,
+          })),
+        }
+      } else {
+        savedSale = {
+          id: savedRow.id,
+          receiptNumber: savedRow.receipt_number,
+          date: savedRow.sold_at,
+          paymentMethod: savedRow.payment_method,
+          total: Number(savedRow.total),
+          items: (savedRow.sale_items || []).map((item) => ({
+            id: item.product_id || item.id,
+            name: item.product_name,
+            price: Number(item.unit_price),
+            quantity: Number(item.quantity),
+            lineTotal: Number(item.line_total),
+          })),
+        }
+      }
+
+      setSales((current) => [...current, savedSale])
+      setShowReceipt(true)
+      setCart([])
+
+      const { data: refreshedProducts, error: refreshError } = await supabase
+        .from('products')
+        .select('*')
+        .eq('business_id', businessId)
+        .eq('is_active', true)
+        .order('name')
+
+      if (refreshError) {
+        console.error('Stock refresh failed:', refreshError.message)
+      } else {
+        setProducts(refreshedProducts.map((product) => ({
+          id: product.id,
+          name: product.name,
+          category: product.category || 'Other',
+          buyingPrice: Number(product.buying_price),
+          sellingPrice: Number(product.selling_price),
+          stock: Number(product.stock),
+          lowStock: Number(product.low_stock),
+        })))
+      }
+    } catch (error) {
+      console.error('Sale recording failed:', error)
+      setSaleError(error.message || 'The sale could not be recorded. Please try again.')
+    } finally {
+      setSaving(false)
+    }
   }
 
- 
   return (
     <div className="pos-page">
       <div className="page-heading">
@@ -150,7 +234,7 @@ function PosScreen({ products, setProducts, sales, setSales }) {
 
           <button
             className="primary-button"
-            onClick={() => setLastSale(null)}
+            onClick={() => setShowReceipt(false)}
           >
             <Plus size={18} /> Start next sale
           </button>
@@ -269,6 +353,8 @@ function PosScreen({ products, setProducts, sales, setSales }) {
               ))}
             </div>
 
+            {saleError && <p role="alert" style={{ color: '#dc2626' }}>{saleError}</p>}
+
             <div className="pos-total">
               <span>Total amount</span>
               <strong>{money(total)}</strong>
@@ -276,10 +362,10 @@ function PosScreen({ products, setProducts, sales, setSales }) {
 
             <button
               className="primary-button pos-checkout"
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || saving}
               onClick={recordSale}
             >
-              <CreditCard size={18} /> Record sale
+              <CreditCard size={18} /> {saving ? 'Recording sale...' : 'Record sale'}
             </button>
           </div>
         </section>

@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import { supabase } from './lib/supabase'
 import {
   Plus,
   Search,
@@ -19,11 +20,12 @@ const money = (amount) =>
     maximumFractionDigits: 0,
   }).format(amount)
 
-function ProductsScreen({ products, setProducts }) {
+function ProductsScreen({ products, setProducts, businessId }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
+  const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
     name: '',
     category: 'Groceries',
@@ -63,36 +65,96 @@ function ProductsScreen({ products, setProducts }) {
     setShowForm(true)
   }
 
-  const saveProduct = (event) => {
+  const saveProduct = async (event) => {
     event.preventDefault()
+    if (saving) return
 
-    const newProduct = {
-      id: editingId ?? Date.now(),
-      name: form.name.trim(),
-      category: form.category,
-      buyingPrice: Number(form.buyingPrice),
-      sellingPrice: Number(form.sellingPrice),
-      stock: Number(form.stock),
-      lowStock: Number(form.lowStock),
-    }
+    const name = form.name.trim()
+    const buyingPrice = Number(form.buyingPrice)
+    const sellingPrice = Number(form.sellingPrice)
+    const stock = Number(form.stock)
+    const lowStock = Number(form.lowStock)
 
-    if (!newProduct.name || newProduct.buyingPrice < 0 || newProduct.sellingPrice < 0 || newProduct.stock < 0 || newProduct.lowStock < 0) {
-      alert('Please enter valid product details.')
+    if (
+      !businessId || !name ||
+      !Number.isFinite(buyingPrice) || buyingPrice < 0 ||
+      !Number.isFinite(sellingPrice) || sellingPrice < 0 ||
+      !Number.isFinite(stock) || stock < 0 ||
+      !Number.isFinite(lowStock) || lowStock < 0
+    ) {
+      alert("Please enter valid product details.")
       return
     }
 
-    if (editingId !== null) {
-      setProducts((current) => current.map((product) => product.id === editingId ? newProduct : product))
-    } else {
-      setProducts((current) => [...current, newProduct])
+    const productData = {
+      business_id: businessId,
+      name,
+      category: form.category,
+      buying_price: buyingPrice,
+      selling_price: sellingPrice,
+      stock,
+      low_stock: lowStock,
     }
 
-    setShowForm(false)
+    setSaving(true)
+
+    try {
+      const query = editingId !== null
+        ? supabase.from("products")
+            .update({ ...productData, updated_at: new Date().toISOString() })
+            .eq("id", editingId)
+            .eq("business_id", businessId)
+        : supabase.from("products").insert(productData)
+
+      const { data, error } = await query.select().single()
+      if (error) throw error
+
+      const savedProduct = {
+        id: data.id,
+        name: data.name,
+        category: data.category || "Other",
+        buyingPrice: Number(data.buying_price),
+        sellingPrice: Number(data.selling_price),
+        stock: Number(data.stock),
+        lowStock: Number(data.low_stock),
+      }
+
+      if (editingId !== null) {
+        setProducts(current =>
+          current.map(product =>
+            product.id === editingId ? savedProduct : product
+          )
+        )
+      } else {
+        setProducts(current => [...current, savedProduct])
+      }
+
+      setShowForm(false)
+      setEditingId(null)
+    } catch (error) {
+      console.error("Product saving failed:", error)
+      alert(error.message || "The product could not be saved.")
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const deleteProduct = (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
-      setProducts((current) => current.filter((product) => product.id !== id))
+  const deleteProduct = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) return
+    if (!businessId) return
+
+    try {
+      const { error } = await supabase
+        .from("products")
+        .delete()
+        .eq("id", id)
+        .eq("business_id", businessId)
+
+      if (error) throw error
+      setProducts(current => current.filter(product => product.id !== id))
+    } catch (error) {
+      console.error("Product deletion failed:", error)
+      alert(error.message || "The product could not be deleted.")
     }
   }
 

@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   MoreHorizontal,
+  LogOut,
   Menu,
   Wallet,
   TrendingUp,
@@ -25,7 +26,9 @@ import {
 } from 'lucide-react'
 import PosScreen from './PosScreen.jsx'
 import ProductsScreen from './ProductsScreen.jsx'
-import { initialProducts } from './productsData.js'
+import AuthScreen from './AuthScreen.jsx'
+import BusinessSetup from './BusinessSetup.jsx'
+import { supabase } from './lib/supabase'
 import './App.css'
 
 const navigation = [
@@ -60,10 +63,212 @@ const money = (amount) =>
 
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
-  const [inventoryProducts, setInventoryProducts] = useState(initialProducts)
+  const [inventoryProducts, setInventoryProducts] = useState([])
   const [sales, setSales] = useState([])
   const [menuOpen, setMenuOpen] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
+
+  const [session, setSession] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [business, setBusiness] = useState(null)
+  const [businessLoading, setBusinessLoading] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.error(error.message)
+      setSession(data?.session ?? null)
+      setAuthLoading(false)
+    })
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, newSession) => {
+        setSession(newSession)
+      })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadBusiness() {
+      if (!session?.user?.id) {
+        setBusiness(null)
+        setBusinessLoading(false)
+        return
+      }
+
+      setBusinessLoading(true)
+
+      const { data, error } = await supabase
+        .from('businesses')
+        .select('*')
+        .eq('owner_id', session.user.id)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+
+      if (cancelled) return
+
+      if (error) {
+        console.error('Business loading failed:', error.message)
+      }
+
+      setBusiness(data ?? null)
+      setBusinessLoading(false)
+    }
+
+    loadBusiness()
+
+    return () => {
+      cancelled = true
+    }
+  }, [session])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadProducts() {
+      if (!business?.id) {
+        setInventoryProducts([])
+        return
+      }
+
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('business_id', business.id)
+        .eq('is_active', true)
+        .order('name')
+
+      if (cancelled) return
+
+      if (error) {
+        console.error('Product loading failed:', error.message)
+        return
+      }
+
+      setInventoryProducts(data.map((product) => ({
+        id: product.id,
+        name: product.name,
+        category: product.category || 'Other',
+        buyingPrice: Number(product.buying_price),
+        sellingPrice: Number(product.selling_price),
+        stock: Number(product.stock),
+        lowStock: Number(product.low_stock),
+      })))
+    }
+
+    loadProducts()
+
+    return () => {
+      cancelled = true
+    }
+  }, [business?.id])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadSales() {
+      if (!business?.id) {
+        setSales([])
+        return
+      }
+
+      const { data, error } = await supabase
+        .from('sales')
+        .select(`
+          id,
+          receipt_number,
+          sold_at,
+          payment_method,
+          total,
+          sale_items (
+            id,
+            product_id,
+            product_name,
+            unit_price,
+            quantity,
+            line_total
+          )
+        `)
+        .eq('business_id', business.id)
+        .order('sold_at', { ascending: false })
+
+      if (cancelled) return
+
+      if (error) {
+        console.error('Sales loading failed:', error.message)
+        return
+      }
+
+      setSales(data.map((sale) => ({
+        id: sale.id,
+        receiptNumber: sale.receipt_number,
+        date: sale.sold_at,
+        paymentMethod: sale.payment_method,
+        total: Number(sale.total),
+        items: (sale.sale_items || []).map((item) => ({
+          id: item.product_id || item.id,
+          name: item.product_name,
+          price: Number(item.unit_price),
+          quantity: Number(item.quantity),
+          lineTotal: Number(item.line_total),
+        })),
+      })))
+    }
+
+    loadSales()
+
+    return () => {
+      cancelled = true
+    }
+  }, [business?.id])
+
+  async function handleSignOut() {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      console.error('Sign out failed:', error.message)
+    }
+  }
+
+
+
+  if (authLoading) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card glass-panel">
+          <h1>BiasharaSmart</h1>
+          <p className="auth-subtitle">Checking your account...</p>
+        </section>
+      </main>
+    )
+  }
+
+  if (!session) {
+    return <AuthScreen />
+  }
+
+  if (businessLoading) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card glass-panel">
+          <h1>BiasharaSmart</h1>
+          <p className="auth-subtitle">Preparing your business workspace...</p>
+        </section>
+      </main>
+    )
+  }
+
+  if (!business) {
+    return (
+      <BusinessSetup
+        session={session}
+        onBusinessCreated={setBusiness}
+      />
+    )
+  }
 
   return (
     <main className="app-shell">
@@ -86,8 +291,8 @@ function App() {
         <div className="business-switcher">
           <div className="business-avatar">K</div>
           <div className="business-info">
-            <strong>Kikombe Stores</strong>
-            <span>Retail business</span>
+            <strong>{business.name}</strong>
+            <span>{business.business_type || "Business workspace"}</span>
           </div>
           <MoreHorizontal size={20} />
         </div>
@@ -130,7 +335,14 @@ function App() {
               <strong>Shop Admin</strong>
               <span>Administrator</span>
             </div>
-            <MoreHorizontal size={19} />
+            <button
+              className="icon-button"
+              onClick={handleSignOut}
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut size={19} />
+            </button>
           </div>
         </div>
       </aside>
@@ -179,9 +391,9 @@ function App() {
 
         <div className="dashboard-content">
           {activePage === 'Sales' || activePage === 'New sale' ? (
-            <PosScreen products={inventoryProducts} setProducts={setInventoryProducts} sales={sales} setSales={setSales} />
+            <PosScreen products={inventoryProducts} setProducts={setInventoryProducts} sales={sales} setSales={setSales} businessId={business.id} />
           ) : activePage === 'Products & Stock' ? (
-            <ProductsScreen products={inventoryProducts} setProducts={setInventoryProducts} />
+            <ProductsScreen products={inventoryProducts} setProducts={setInventoryProducts} businessId={business.id} />
           ) : (
             <>
           <div className="page-heading">
