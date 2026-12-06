@@ -2743,3 +2743,83 @@ tbody tr:last-child td {
   }
 }
 
+
+/* ========================================
+   EXPENSE MANAGEMENT
+======================================== */
+
+.expenses-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.expenses-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px 18px;
+}
+
+.expenses-filter label {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.expenses-filter select {
+  min-width: 180px;
+  padding: 10px 13px;
+  color: #334155;
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid rgba(148, 163, 184, .25);
+  border-radius: 10px;
+  outline: none;
+}
+
+.expenses-filter select:focus {
+  border-color: #818cf8;
+}
+
+.expenses-table {
+  min-width: 720px;
+}
+
+.expense-avatar {
+  color: #ea580c;
+  background: rgba(249, 115, 22, .10);
+}
+
+.expense-category {
+  display: inline-flex;
+  padding: 6px 10px;
+  color: #475569;
+  background: rgba(99, 102, 241, .08);
+  border: 1px solid rgba(99, 102, 241, .10);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.expense-amount {
+  color: #c2410c;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .expenses-filter {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .expenses-filter select {
+    width: 100%;
+  }
+
+  .expenses-screen .page-heading {
+    align-items: flex-start;
+    gap: 16px;
+    flex-direction: column;
+  }
+}
+
