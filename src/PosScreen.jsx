@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import {
   Plus,
@@ -22,10 +22,33 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
   const [cart, setCart] = useState([])
   const [search, setSearch] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
+  const [customers, setCustomers] = useState([])
+  const [selectedCustomerId, setSelectedCustomerId] = useState('')
   const [saving, setSaving] = useState(false)
   const [saleError, setSaleError] = useState('')
   const [showReceipt, setShowReceipt] = useState(false)
   const lastSale = showReceipt ? sales[sales.length - 1] ?? null : null
+
+  useEffect(() => {
+    const loadCustomers = async () => {
+      if (!businessId) return
+
+      const { data, error } = await supabase
+        .from('customers')
+        .select('id, name, phone')
+        .eq('business_id', businessId)
+        .order('name')
+
+      if (error) {
+        console.error('Customers loading failed:', error.message)
+        return
+      }
+
+      setCustomers(data || [])
+    }
+
+    loadCustomers()
+  }, [businessId])
 
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(search.toLowerCase())
@@ -78,6 +101,11 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
       return
     }
 
+    if (paymentMethod === 'Credit' && !selectedCustomerId) {
+      setSaleError('Please select a customer for this credit sale.')
+      return
+    }
+
     const stockIsAvailable = cart.every((item) => {
       const product = products.find((entry) => entry.id === item.id)
       return product && item.quantity <= product.stock
@@ -93,9 +121,20 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
     setSaleError('')
 
     try {
+      console.log('CHECKOUT ID DEBUG:', {
+        businessId,
+        selectedCustomerId,
+        cartItems: cartSnapshot.map((item) => ({
+          id: item.id,
+          name: item.name,
+          idType: typeof item.id,
+        })),
+      })
+
       const { data, error } = await supabase.rpc('record_business_sale', {
         p_business_id: businessId,
         p_payment_method: paymentMethod,
+        p_customer_id: selectedCustomerId || null,
         p_items: cartSnapshot.map((item) => ({
           product_id: item.id,
           quantity: item.quantity,
@@ -134,6 +173,9 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
           receiptNumber: data.receipt_number,
           date: new Date().toISOString(),
           paymentMethod,
+          customerName: customers.find(
+            (customer) => customer.id === selectedCustomerId
+          )?.name || null,
           total: Number(data.total),
           items: cartSnapshot.map((item) => ({
             id: item.id,
@@ -149,6 +191,9 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
           receiptNumber: savedRow.receipt_number,
           date: savedRow.sold_at,
           paymentMethod: savedRow.payment_method,
+          customerName: customers.find(
+            (customer) => customer.id === selectedCustomerId
+          )?.name || null,
           total: Number(savedRow.total),
           items: (savedRow.sale_items || []).map((item) => ({
             id: item.product_id || item.id,
@@ -163,6 +208,7 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
       setSales((current) => [...current, savedSale])
       setShowReceipt(true)
       setCart([])
+      setSelectedCustomerId('')
 
       const { data: refreshedProducts, error: refreshError } = await supabase
         .from('products')
@@ -207,7 +253,7 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
           <div className="pos-receipt-header">
             <div>
               <span className="eyebrow">SALE COMPLETED</span>
-              <h3>Payment received successfully</h3>
+              <h3>{lastSale.paymentMethod === 'Credit' ? 'Credit sale recorded successfully' : 'Sale recorded successfully'}</h3>
               <p>Receipt: {lastSale.receiptNumber}</p>
             </div>
             <strong className="pos-receipt-status">Completed</strong>
@@ -216,6 +262,9 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
           <div className="pos-receipt-details">
             <span>Date: {new Date(lastSale.date).toLocaleString('en-KE')}</span>
             <span>Payment: {lastSale.paymentMethod}</span>
+            {lastSale.customerName && (
+              <span>Customer: {lastSale.customerName}</span>
+            )}
           </div>
 
           <div className="pos-receipt-items">
@@ -228,7 +277,11 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
           </div>
 
           <div className="pos-receipt-total">
-            <span>Total paid</span>
+            <span>
+              {lastSale.paymentMethod === 'Credit'
+                ? 'Outstanding credit'
+                : 'Total received'}
+            </span>
             <strong>{money(lastSale.total)}</strong>
           </div>
 
@@ -346,12 +399,39 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
                 <button
                   key={method}
                   className={paymentMethod === method ? 'selected' : ''}
-                  onClick={() => setPaymentMethod(method)}
+                  onClick={() => {
+                    setPaymentMethod(method)
+                    setSaleError('')
+                  }}
                 >
                   {method}
                 </button>
               ))}
             </div>
+
+            {paymentMethod === 'Credit' && (
+              <div className="pos-customer-select">
+                <label htmlFor="credit-customer">Select customer</label>
+                <select
+                  id="credit-customer"
+                  value={selectedCustomerId}
+                  onChange={(event) => {
+                    setSelectedCustomerId(event.target.value)
+                    setSaleError('')
+                  }}
+                >
+                  <option value="">Choose a customer</option>
+                  {customers.map((customer) => (
+                    <option key={customer.id} value={customer.id}>
+                      {customer.name}{customer.phone ? ` — ${customer.phone}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {customers.length === 0 && (
+                  <small>No customers found. Add a customer first.</small>
+                )}
+              </div>
+            )}
 
             {saleError && <p role="alert" style={{ color: '#dc2626' }}>{saleError}</p>}
 
