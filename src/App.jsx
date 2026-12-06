@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import PosScreen from './PosScreen.jsx'
 import ProductsScreen from './ProductsScreen.jsx'
+import CustomersScreen from './CustomersScreen.jsx'
 import AuthScreen from './AuthScreen.jsx'
 import BusinessSetup from './BusinessSetup.jsx'
 import { supabase } from './lib/supabase'
@@ -394,6 +395,8 @@ function App() {
             <PosScreen products={inventoryProducts} setProducts={setInventoryProducts} sales={sales} setSales={setSales} businessId={business.id} />
           ) : activePage === 'Products & Stock' ? (
             <ProductsScreen products={inventoryProducts} setProducts={setInventoryProducts} businessId={business.id} />
+          ) : activePage === 'Customers' ? (
+            <CustomersScreen businessId={business.id} />
           ) : (
             <>
           <div className="page-heading">
