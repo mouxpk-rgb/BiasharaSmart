@@ -4249,3 +4249,450 @@ tbody tr:last-child td {
   }
 }
 
+
+/* ================================
+   EMPLOYEES & TEAM
+================================ */
+
+.team-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+}
+
+.team-page .page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+.team-page .page-heading h2 {
+  margin: 5px 0 7px;
+}
+
+.team-page .page-heading p,
+.team-panel-heading p,
+.team-list-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.team-panel {
+  padding: 23px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.045);
+  backdrop-filter: blur(18px);
+}
+
+.team-panel-heading,
+.team-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.team-panel-heading {
+  justify-content: flex-start;
+  margin-bottom: 22px;
+}
+
+.team-panel h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: #172033;
+}
+
+.team-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 13px;
+  color: #6254d9;
+  background: rgba(99, 102, 241, 0.11);
+}
+
+.team-invite-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 15px;
+}
+
+.team-invite-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.team-invite-form input,
+.team-invite-form select {
+  width: 100%;
+  min-height: 45px;
+  padding: 0 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.9);
+  color: #172033;
+  font-size: 13px;
+}
+
+.team-invite-form input:focus,
+.team-invite-form select:focus,
+.team-search:focus-within {
+  border-color: #8175ed;
+  box-shadow: 0 0 0 3px rgba(129, 117, 237, 0.12);
+}
+
+.team-invite-form .primary-button {
+  min-height: 45px;
+  white-space: nowrap;
+}
+
+.team-form-note {
+  margin: 15px 0 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.team-message {
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.team-message.error {
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+}
+
+.team-message.success {
+  color: #067647;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+}
+
+.team-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.team-stat {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.035);
+  color: #6254d9;
+}
+
+.team-stat div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.team-stat strong {
+  color: #172033;
+  font-size: 24px;
+}
+
+.team-stat span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.team-list-heading {
+  margin-bottom: 19px;
+}
+
+.team-pending-count {
+  min-width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #6254d9;
+  background: rgba(99, 102, 241, 0.1);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.team-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  margin-bottom: 12px;
+  padding: 0 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.team-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #172033;
+  font-size: 13px;
+}
+
+.team-member-list,
+.team-invitation-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.team-member,
+.team-invitation {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.team-member:last-child,
+.team-invitation:last-child {
+  border-bottom: none;
+}
+
+.team-member-avatar {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 13px;
+  color: #6254d9;
+  background: rgba(99, 102, 241, 0.11);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.team-member-info,
+.team-invitation-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.team-member-info strong,
+.team-invitation-info strong {
+  overflow-wrap: anywhere;
+  color: #172033;
+  font-size: 13px;
+}
+
+.team-member-info span,
+.team-invitation-info span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.team-role {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.team-role.owner {
+  color: #6941c6;
+  background: #f4f3ff;
+}
+
+.team-role.admin {
+  color: #175cd3;
+  background: #eff8ff;
+}
+
+.team-role.cashier {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.team-revoke-button {
+  padding: 8px 12px;
+  border: 1px solid #fecdca;
+  border-radius: 9px;
+  background: #fff;
+  color: #b42318;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.team-revoke-button:hover {
+  background: #fef3f2;
+}
+
+.team-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 125px;
+  color: #94a3b8;
+  text-align: center;
+  font-size: 13px;
+}
+
+.team-empty h3,
+.team-empty p {
+  margin: 0;
+}
+
+.team-empty h3 {
+  color: #334155;
+}
+
+.dark-mode .team-panel,
+.dark-mode .team-stat {
+  border-color: rgba(148, 163, 184, 0.15);
+  background: rgba(30, 41, 59, 0.72);
+}
+
+.dark-mode .team-panel h3,
+.dark-mode .team-stat strong,
+.dark-mode .team-member-info strong,
+.dark-mode .team-invitation-info strong {
+  color: #e2e8f0;
+}
+
+.dark-mode .team-panel-heading p,
+.dark-mode .team-list-heading p,
+.dark-mode .team-stat span,
+.dark-mode .team-member-info span,
+.dark-mode .team-invitation-info span,
+.dark-mode .team-form-note {
+  color: #94a3b8;
+}
+
+.dark-mode .team-invite-form label {
+  color: #cbd5e1;
+}
+
+.dark-mode .team-invite-form input,
+.dark-mode .team-invite-form select,
+.dark-mode .team-search {
+  border-color: #475569;
+  background: rgba(15, 23, 42, 0.65);
+  color: #e2e8f0;
+}
+
+.dark-mode .team-search input {
+  color: #e2e8f0;
+}
+
+.dark-mode .team-member,
+.dark-mode .team-invitation {
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+.dark-mode .team-role {
+  background: #334155;
+  color: #cbd5e1;
+}
+
+.dark-mode .team-role.owner {
+  background: rgba(124, 58, 237, 0.18);
+  color: #c4b5fd;
+}
+
+.dark-mode .team-role.admin {
+  background: rgba(37, 99, 235, 0.18);
+  color: #93c5fd;
+}
+
+.dark-mode .team-role.cashier {
+  background: rgba(5, 150, 105, 0.18);
+  color: #6ee7b7;
+}
+
+.dark-mode .team-revoke-button {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(127, 29, 29, 0.18);
+  color: #fca5a5;
+}
+
+.dark-mode .team-empty h3 {
+  color: #e2e8f0;
+}
+
+@media (max-width: 850px) {
+  .team-invite-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .team-invite-form .primary-button {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .team-page .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .team-panel {
+    padding: 17px;
+  }
+
+  .team-stats {
+    gap: 10px;
+  }
+
+  .team-stat {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .team-stat strong {
+    font-size: 20px;
+  }
+
+  .team-invite-form {
+    grid-template-columns: 1fr;
+  }
+
+  .team-invite-form .primary-button {
+    grid-column: auto;
+  }
+
+  .team-member,
+  .team-invitation {
+    flex-wrap: wrap;
+  }
+
+  .team-role,
+  .team-revoke-button {
+    margin-left: 52px;
+  }
+}

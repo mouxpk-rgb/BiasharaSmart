@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -30,6 +30,7 @@ import ExpensesScreen from './ExpensesScreen.jsx'
 import ReportsScreen from './ReportsScreen.jsx'
 import SettingsScreen from './SettingsScreen.jsx'
 import PlansScreen from './PlansScreen.jsx'
+import TeamScreen from './TeamScreen.jsx'
 import AuthScreen from './AuthScreen.jsx'
 import BusinessSetup from './BusinessSetup.jsx'
 import { supabase } from './lib/supabase'
@@ -98,6 +99,19 @@ const money = (amount) =>
   }).format(amount)
 
 function App() {
+  const invitationRoute = window.location.pathname === '/accept-invitation'
+  const invitationToken = invitationRoute
+    ? new URLSearchParams(window.location.search).get('token')
+    : null
+
+  const [invitationState, setInvitationState] = useState(() =>
+    invitationRoute
+      ? (invitationToken ? 'waiting' : 'error')
+      : 'none'
+  )
+  const [invitationError, setInvitationError] = useState('')
+  const invitationAttempted = useRef(null)
+
   const [activePage, setActivePage] = useState('Dashboard')
   const [inventoryProducts, setInventoryProducts] = useState([])
   const [sales, setSales] = useState([])
@@ -118,7 +132,9 @@ function App() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [business, setBusiness] = useState(null)
+  const [businessRole, setBusinessRole] = useState(null)
   const [businessLoading, setBusinessLoading] = useState(false)
+  const [businessAccessError, setBusinessAccessError] = useState('')
   const [dashboardExpenses, setDashboardExpenses] = useState([])
   const [dashboardCreditSales, setDashboardCreditSales] = useState([])
   const [dashboardPayments, setDashboardPayments] = useState([])
@@ -157,28 +173,57 @@ function App() {
     async function loadBusiness() {
       if (!session?.user?.id) {
         setBusiness(null)
+        setBusinessRole(null)
+        setBusinessAccessError('')
         setBusinessLoading(false)
         return
       }
 
       setBusinessLoading(true)
+      setBusinessAccessError('')
 
-      const { data, error } = await supabase
-        .from('businesses')
-        .select('*')
-        .eq('owner_id', session.user.id)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle()
+      try {
+        const { data: membership, error: membershipError } = await supabase
+          .from('business_members')
+          .select('business_id, role, business:businesses(*)')
+          .eq('user_id', session.user.id)
+          .limit(1)
+          .maybeSingle()
 
-      if (cancelled) return
+        if (membershipError) throw membershipError
 
-      if (error) {
-        console.error('Business loading failed:', error.message)
+        if (membership?.business) {
+          if (cancelled) return
+
+          setBusiness(membership.business)
+          setBusinessRole(membership.role)
+        } else {
+          // Fallback for an owner whose membership record is missing.
+          const { data: ownedBusiness, error: ownerError } = await supabase
+            .from('businesses')
+            .select('*')
+            .eq('owner_id', session.user.id)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle()
+
+          if (ownerError) throw ownerError
+          if (cancelled) return
+
+          setBusiness(ownedBusiness ?? null)
+          setBusinessRole(ownedBusiness ? 'owner' : null)
+        }
+      } catch (error) {
+        console.error('Business access loading failed:', error.message)
+
+        if (!cancelled) {
+          setBusiness(null)
+          setBusinessRole(null)
+          setBusinessAccessError(error.message || 'Unable to load business access.')
+        }
+      } finally {
+        if (!cancelled) setBusinessLoading(false)
       }
-
-      setBusiness(data ?? null)
-      setBusinessLoading(false)
     }
 
     loadBusiness()
@@ -187,6 +232,44 @@ function App() {
       cancelled = true
     }
   }, [session])
+
+  useEffect(() => {
+    if (!invitationRoute || !invitationToken || !session?.user?.id) {
+      return
+    }
+
+    const attemptKey = `${session.user.id}:${invitationToken}`
+
+    if (invitationAttempted.current === attemptKey) {
+      return
+    }
+
+    invitationAttempted.current = attemptKey
+    setInvitationState('processing')
+    setInvitationError('')
+
+    async function acceptInvitation() {
+      try {
+        const { error } = await supabase.rpc(
+          'accept_business_invitation',
+          { p_token: invitationToken }
+        )
+
+        if (error) throw error
+
+        setInvitationState('success')
+        window.location.replace('/')
+      } catch (error) {
+        console.error('Invitation acceptance failed:', error.message)
+        setInvitationError(
+          error.message || 'We could not accept this invitation.'
+        )
+        setInvitationState('error')
+      }
+    }
+
+    acceptInvitation()
+  }, [invitationRoute, invitationToken, session])
 
   useEffect(() => {
     let cancelled = false
@@ -564,8 +647,49 @@ function App() {
     )
   }
 
+  if (invitationRoute && !invitationToken) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card glass-panel">
+          <h1>BiasharaSmart</h1>
+          <p className="auth-subtitle">
+            This invitation link is incomplete or invalid. Please ask the business owner to send you a new invitation.
+          </p>
+        </section>
+      </main>
+    )
+  }
+
   if (!session) {
-    return <AuthScreen />
+    return <AuthScreen invitationToken={invitationRoute ? invitationToken : null} />
+  }
+
+  if (invitationRoute && invitationToken) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card glass-panel">
+          <h1>BiasharaSmart</h1>
+          <p className="auth-subtitle">
+            {invitationState === 'error'
+              ? 'We could not accept this invitation.'
+              : 'Validating your invitation and preparing your business workspace...'}
+          </p>
+
+          {invitationState === 'error' && (
+            <>
+              <p className="auth-error">{invitationError}</p>
+              <button
+                className="auth-submit"
+                type="button"
+                onClick={handleSignOut}
+              >
+                Sign out and use another account
+              </button>
+            </>
+          )}
+        </section>
+      </main>
+    )
   }
 
   if (businessLoading) {
@@ -579,11 +703,27 @@ function App() {
     )
   }
 
+  if (businessAccessError) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card glass-panel">
+          <h1>BiasharaSmart</h1>
+          <p className="auth-subtitle">
+            We couldn't load your business workspace. Please refresh the page and try again.
+          </p>
+        </section>
+      </main>
+    )
+  }
+
   if (!business) {
     return (
       <BusinessSetup
         session={session}
-        onBusinessCreated={setBusiness}
+        onBusinessCreated={(createdBusiness) => {
+          setBusiness(createdBusiness)
+          setBusinessRole('owner')
+        }}
       />
     )
   }
@@ -616,7 +756,18 @@ function App() {
 
         <p className="nav-heading">WORKSPACE</p>
         <nav className="navigation">
-          {navigation.map((item) => {
+          {navigation
+            .filter((item) =>
+              item.label !== 'Employees & Team' ||
+              businessRole === 'owner' ||
+              businessRole === 'admin'
+            )
+            .concat(
+              businessRole === 'owner' || businessRole === 'admin'
+                ? [{ label: 'Employees & Team', icon: Users }]
+                : []
+            )
+            .map((item) => {
             const Icon = item.icon
             return (
               <button
@@ -779,6 +930,8 @@ function App() {
             <ExpensesScreen businessId={business.id} />
           ) : activePage === 'Reports' ? (
             <ReportsScreen business={business} />
+          ) : activePage === 'Employees & Team' ? (
+            <TeamScreen business={business} businessRole={businessRole} />
           ) : activePage === 'Settings' ? (
             <SettingsScreen
               business={business}

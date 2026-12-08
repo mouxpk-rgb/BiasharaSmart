@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from './lib/supabase'
 import { Store, Mail, Lock, User, ArrowRight } from 'lucide-react'
 
-function AuthScreen() {
+function AuthScreen({ invitationToken = null }) {
   const [isSignUp, setIsSignUp] = useState(false)
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -20,10 +20,13 @@ function AuthScreen() {
     try {
       if (isSignUp) {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: email.trim().toLowerCase(),
           password,
           options: {
             data: { full_name: fullName },
+            ...(invitationToken
+              ? { emailRedirectTo: window.location.href }
+              : {}),
           },
         })
 
@@ -36,7 +39,7 @@ function AuthScreen() {
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim().toLowerCase(),
           password,
         })
 
@@ -69,9 +72,11 @@ function AuthScreen() {
 
         <h1>BiasharaSmart</h1>
         <p className="auth-subtitle">
-          {isSignUp
-            ? 'Create your account and grow your business.'
-            : 'Welcome back. Sign in to manage your business.'}
+          {invitationToken
+            ? 'You have been invited to join a business. Sign in or create an account using the invited email address.'
+            : isSignUp
+              ? 'Create your account and grow your business.'
+              : 'Welcome back. Sign in to manage your business.'}
         </p>
 
         <form onSubmit={handleSubmit}>
