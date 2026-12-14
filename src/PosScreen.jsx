@@ -205,7 +205,7 @@ function PosScreen({ products, setProducts, sales, setSales, businessId }) {
         }
       }
 
-      setSales((current) => [...current, savedSale])
+      setSales((current) => [savedSale, ...current])
       setShowReceipt(true)
       setCart([])
       setSelectedCustomerId('')

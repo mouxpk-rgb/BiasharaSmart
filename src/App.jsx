@@ -359,7 +359,7 @@ function App() {
           id: item.product_id || item.id,
           name: item.product_name,
           price: Number(item.unit_price),
-          cost: item.unit_cost === null ? null : Number(item.unit_cost),
+          cost: item.unit_cost == null ? null : Number(item.unit_cost),
           quantity: Number(item.quantity),
           lineTotal: Number(item.line_total),
         })),
@@ -459,7 +459,7 @@ function App() {
   const todayVerifiedGrossProfit = todaysSales.reduce(
     (total, sale) => total + sale.items.reduce(
       (itemTotal, item) => itemTotal + (
-        item.cost === null
+        item.cost == null
           ? 0
           : item.lineTotal - item.cost * item.quantity
       ),
@@ -470,7 +470,7 @@ function App() {
 
   const todayCostCoverage = (() => {
     const items = todaysSales.flatMap((sale) => sale.items)
-    const knownCostItems = items.filter((item) => item.cost !== null)
+    const knownCostItems = items.filter((item) => item.cost != null)
     const totalValue = items.reduce((sum, item) => sum + item.lineTotal, 0)
     const knownValue = knownCostItems.reduce((sum, item) => sum + item.lineTotal, 0)
 

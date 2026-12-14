@@ -4696,3 +4696,301 @@ tbody tr:last-child td {
     margin-left: 52px;
   }
 }
+
+/* Employee management actions */
+.team-member-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.team-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 9px;
+  background: rgba(99, 102, 241, 0.07);
+  color: #5145cd;
+  font-size: 11px;
+  font-weight: 650;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.team-action-button:hover:not(:disabled) {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.13);
+}
+
+.team-action-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.team-remove-button {
+  border-color: #fecdca;
+  background: #fff;
+  color: #b42318;
+}
+
+.team-remove-button:hover:not(:disabled) {
+  border-color: #fda29b;
+  background: #fef3f2;
+}
+
+.dark-mode .team-action-button {
+  border-color: rgba(129, 140, 248, 0.3);
+  background: rgba(99, 102, 241, 0.14);
+  color: #c4b5fd;
+}
+
+.dark-mode .team-remove-button {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(127, 29, 29, 0.18);
+  color: #fca5a5;
+}
+
+@media (max-width: 600px) {
+  .team-member-actions {
+    width: 100%;
+    margin-left: 52px;
+    justify-content: flex-start;
+  }
+}
+
+/* =========================================
+   DARK MODE CONTRAST REFINEMENTS
+   Settings, Team and form controls
+========================================= */
+
+/* Settings page secondary text */
+.app-shell.dark-mode .settings-save-row > span,
+.app-shell.dark-mode .settings-helper {
+  color: #b8c2da;
+}
+
+.app-shell.dark-mode .settings-section-heading p {
+  color: #b8c2da;
+}
+
+/* Theme selector text */
+.app-shell.dark-mode .theme-option strong {
+  color: #edf0ff;
+}
+
+.app-shell.dark-mode .theme-option small {
+  color: #b8c2da;
+}
+
+/* Settings and team form placeholders */
+.app-shell.dark-mode .settings-form-grid input::placeholder,
+.app-shell.dark-mode .team-invite-form input::placeholder,
+.app-shell.dark-mode .team-search input::placeholder {
+  color: #9ba8c4;
+  opacity: 1;
+}
+
+/* Dropdown options */
+.app-shell.dark-mode .settings-form-grid select option,
+.app-shell.dark-mode .team-invite-form select option {
+  background: #182239;
+  color: #edf0ff;
+}
+
+/* Team page descriptions */
+.app-shell.dark-mode .team-page .page-heading p,
+.app-shell.dark-mode .team-panel-heading p,
+.app-shell.dark-mode .team-list-heading p,
+.app-shell.dark-mode .team-form-note {
+  color: #b8c2da;
+}
+
+/* Team empty states */
+.app-shell.dark-mode .team-empty h3 {
+  color: #edf0ff;
+}
+
+.app-shell.dark-mode .team-empty p {
+  color: #b8c2da;
+}
+
+/* Team feedback messages */
+.app-shell.dark-mode .team-message.error {
+  color: #ffadb5;
+  background: rgba(190, 40, 55, 0.16);
+  border-color: rgba(255, 120, 135, 0.28);
+}
+
+.app-shell.dark-mode .team-message.success {
+  color: #8de5b5;
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(74, 222, 128, 0.25);
+}
+
+/* Consistent keyboard focus */
+.app-shell.dark-mode .settings-form-grid input:focus,
+.app-shell.dark-mode .settings-form-grid select:focus,
+.app-shell.dark-mode .team-invite-form input:focus,
+.app-shell.dark-mode .team-invite-form select:focus,
+.app-shell.dark-mode .team-search:focus-within {
+  border-color: #a99aff;
+  box-shadow: 0 0 0 3px rgba(169, 154, 255, 0.18);
+}
+
+
+/* POS DARK MODE — PRODUCT CARDS, SEARCH AND PAYMENT */
+
+.app-shell.dark-mode .pos-search {
+  background: rgba(14, 22, 43, .72);
+  border-color: rgba(170, 180, 225, .20);
+  color: #aeb9d5;
+}
+
+.app-shell.dark-mode .pos-search input {
+  color: #edf0ff;
+}
+
+.app-shell.dark-mode .pos-search input::placeholder {
+  color: #8997b5;
+  opacity: 1;
+}
+
+.app-shell.dark-mode .pos-product {
+  background: linear-gradient(
+    145deg,
+    rgba(35, 47, 76, .82),
+    rgba(21, 30, 53, .88)
+  );
+  border-color: rgba(170, 180, 225, .20);
+  color: #edf0ff;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .12);
+}
+
+.app-shell.dark-mode .pos-product:hover:not(:disabled) {
+  background: linear-gradient(
+    145deg,
+    rgba(62, 64, 112, .88),
+    rgba(31, 43, 76, .96)
+  );
+  border-color: rgba(169, 154, 255, .55);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, .22);
+}
+
+.app-shell.dark-mode .pos-product:disabled {
+  background: rgba(35, 43, 61, .55);
+  border-color: rgba(170, 180, 225, .10);
+  opacity: .48;
+}
+
+.app-shell.dark-mode .pos-product strong {
+  color: #f1f3ff;
+}
+
+.app-shell.dark-mode .pos-product > span:not(.pos-product-icon),
+.app-shell.dark-mode .pos-product small {
+  color: #aebbd8;
+}
+
+.app-shell.dark-mode .pos-product b {
+  color: #b8aaff;
+}
+
+.app-shell.dark-mode .pos-product-icon {
+  background: rgba(150, 132, 255, .17);
+  color: #c5baff;
+}
+
+.app-shell.dark-mode .pos-payment-options button {
+  background: rgba(25, 36, 61, .82);
+  border-color: rgba(170, 180, 225, .20);
+  color: #bdc7df;
+}
+
+.app-shell.dark-mode .pos-payment-options button:hover {
+  background: rgba(132, 116, 238, .17);
+  border-color: rgba(169, 154, 255, .45);
+  color: #e0d9ff;
+}
+
+.app-shell.dark-mode .pos-payment-options button.selected {
+  background: rgba(132, 116, 238, .24);
+  border-color: #a99aff;
+  color: #ded7ff;
+  box-shadow: 0 0 0 1px rgba(169, 154, 255, .12);
+}
+
+.app-shell.dark-mode .pos-customer-select {
+  background: rgba(25, 36, 61, .88);
+  border-color: rgba(170, 180, 225, .20);
+  color: #edf0ff;
+}
+
+.app-shell.dark-mode .pos-customer-select option {
+  background: #182239;
+  color: #edf0ff;
+}
+
+
+/* INVENTORY, CUSTOMER AND EXPENSE SEARCH — DARK MODE */
+
+.app-shell.dark-mode .inventory-search {
+  background: rgba(14, 22, 43, .78);
+  border-color: rgba(170, 180, 225, .22);
+  color: #aebbd8;
+}
+
+.app-shell.dark-mode .inventory-search input {
+  background: transparent;
+  color: #edf0ff;
+}
+
+.app-shell.dark-mode .inventory-search input::placeholder {
+  color: #8997b5;
+  opacity: 1;
+}
+
+/* PRODUCT CATALOGUE — DARK GLASS PANEL */
+
+.app-shell.dark-mode .inventory-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(29, 40, 67, .88),
+    rgba(17, 27, 49, .94)
+  );
+  border-color: rgba(170, 180, 225, .18);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .18);
+}
+
+.app-shell.dark-mode .inventory-toolbar h3 {
+  color: #edf0ff;
+}
+
+.app-shell.dark-mode .inventory-toolbar p {
+  color: #aebbd8;
+}
+
+/* PRODUCT CATEGORY FILTERS */
+
+.app-shell.dark-mode .category-filter {
+  background: rgba(25, 36, 61, .82);
+  border-color: rgba(170, 180, 225, .20);
+  color: #bdc7df;
+}
+
+.app-shell.dark-mode .category-filter:hover,
+.app-shell.dark-mode .category-filter.active {
+  background: rgba(132, 116, 238, .22);
+  border-color: #a99aff;
+  color: #ded7ff;
+}
+
+/* EMPTY INVENTORY MESSAGE */
+
+.app-shell.dark-mode .empty-inventory {
+  color: #b8c2df;
+}
+

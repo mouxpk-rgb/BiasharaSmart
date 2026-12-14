@@ -45,7 +45,12 @@ export default {
       const businessId =
         typeof body.businessId === "string" ? body.businessId : "";
 
-      if (action !== "list" && action !== "revoke") {
+      if (
+        action !== "list" &&
+        action !== "revoke" &&
+        action !== "remove" &&
+        action !== "change_role"
+      ) {
         return json({ error: "Unsupported team management action." }, 400);
       }
 
@@ -62,7 +67,22 @@ export default {
           .maybeSingle();
 
       if (businessError) {
-        return json({ error: "Could not verify the business." }, 500);
+        console.error("Business lookup failed:", {
+          code: businessError.code,
+          message: businessError.message,
+          details: businessError.details,
+          hint: businessError.hint,
+        });
+
+        return json({
+          error: "Could not verify the business.",
+          diagnostic: {
+            code: businessError.code,
+            message: businessError.message,
+            details: businessError.details,
+            hint: businessError.hint,
+          },
+        }, 500);
       }
 
       if (!business) {
@@ -123,7 +143,29 @@ export default {
         ]);
 
         if (membersResult.error || invitationsResult.error) {
-          return json({ error: "Could not load team information." }, 500);
+          const memberError = membersResult.error;
+          const invitationError = invitationsResult.error;
+
+          console.error("Team database lookup failed:", {
+            members: memberError,
+            invitations: invitationError,
+          });
+
+          return json({
+            error: "Could not load team information.",
+            diagnostic: {
+              members: memberError ? {
+                code: memberError.code,
+                message: memberError.message,
+                hint: memberError.hint,
+              } : null,
+              invitations: invitationError ? {
+                code: invitationError.code,
+                message: invitationError.message,
+                hint: invitationError.hint,
+              } : null,
+            },
+          }, 500);
         }
 
         const members = await Promise.all(
@@ -175,6 +217,59 @@ export default {
           members,
           invitations: invitationsResult.data || [],
         });
+      }
+
+      // Remove an employee or change their role through the
+      // protected database function. The actor ID comes from the
+      // authenticated Supabase session, never from the request body.
+      if (action === "remove" || action === "change_role") {
+        const targetUserId =
+          typeof body.targetUserId === "string" ? body.targetUserId : "";
+
+        if (!isUuid(targetUserId)) {
+          return json({ error: "A valid employee ID is required." }, 400);
+        }
+
+        let newRole: string | null = null;
+
+        if (action === "change_role") {
+          newRole = typeof body.role === "string" ? body.role : "";
+
+          if (newRole !== "admin" && newRole !== "cashier") {
+            return json({
+              error: "The employee role must be admin or cashier.",
+            }, 400);
+          }
+        }
+
+        const { data: managementResult, error: managementError } =
+          await ctx.supabaseAdmin.rpc("manage_business_member", {
+            p_business_id: businessId,
+            p_actor_user_id: userId,
+            p_target_user_id: targetUserId,
+            p_action: action,
+            p_new_role: newRole,
+          });
+
+        if (managementError) {
+          console.error("Employee management database operation failed:", {
+            code: managementError.code,
+            message: managementError.message,
+          });
+
+          const message = managementError.message || "Could not manage employee.";
+
+          const status =
+            /not authorized|only the business owner|admins can remove|cannot be removed|cannot manage your own/i.test(message)
+              ? 403
+              : /not found/i.test(message)
+                ? 404
+                : 400;
+
+          return json({ error: message }, status);
+        }
+
+        return json(managementResult as Record<string, unknown>);
       }
 
       // Revoke an invitation without exposing direct table permissions.

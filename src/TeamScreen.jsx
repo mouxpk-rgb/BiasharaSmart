@@ -9,6 +9,7 @@ import {
   X,
   Search,
   UserRound,
+  UserMinus,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -42,7 +43,34 @@ function TeamScreen({ business, businessRole }) {
           },
         })
 
-      if (functionError) throw functionError
+      if (functionError) {
+        let message = functionError.message
+
+        try {
+          const response = functionError.context
+          if (response && typeof response.clone === 'function') {
+            const details = await response.clone().json()
+            if (details?.error) {
+              message = details.error
+
+              if (details.diagnostic) {
+                message += '\\nDatabase diagnostic: ' +
+                  JSON.stringify(details.diagnostic)
+              }
+            }
+          }
+        } catch {
+          // Keep the original error if the response has no readable JSON.
+        }
+
+        console.error('Team function response:', {
+          message,
+          status: functionError.context?.status,
+        })
+
+        throw new Error(message)
+      }
+
       if (data?.error) throw new Error(data.error)
 
       setMembers(data?.members || [])
@@ -130,6 +158,73 @@ function TeamScreen({ business, businessRole }) {
     } catch (revokeError) {
       console.error('Invitation revocation failed:', revokeError)
       setError(revokeError.message || 'Could not revoke the invitation.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleChangeRole = async (member, newRole) => {
+    const roleName = newRole === 'admin' ? 'Administrator' : 'Cashier'
+
+    if (!window.confirm(
+      `Change ${member.fullName || member.email || 'this employee'} to ${roleName}?`
+    )) return
+
+    setError('')
+    setSuccess('')
+    setSaving(true)
+
+    try {
+      const { data, error: functionError } =
+        await supabase.functions.invoke('manage-employees', {
+          body: {
+            action: 'change_role',
+            businessId: business.id,
+            targetUserId: member.userId,
+            role: newRole,
+          },
+        })
+
+      if (functionError) throw functionError
+      if (data?.error) throw new Error(data.error)
+
+      setSuccess(data?.message || 'Employee role updated successfully.')
+      await loadTeam()
+    } catch (roleError) {
+      console.error('Employee role update failed:', roleError)
+      setError(roleError.message || 'Could not update the employee role.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleRemove = async (member) => {
+    if (!window.confirm(
+      `Remove ${member.fullName || member.email || 'this employee'} from this business? They will lose access, but existing business records will be preserved.`
+    )) return
+
+    setError('')
+    setSuccess('')
+    setSaving(true)
+
+    try {
+      const { data, error: functionError } =
+        await supabase.functions.invoke('manage-employees', {
+          body: {
+            action: 'remove',
+            businessId: business.id,
+            targetUserId: member.userId,
+          },
+        })
+
+      if (functionError) throw functionError
+      if (data?.error) throw new Error(data.error)
+
+      setSuccess(data?.message || 'Employee removed successfully.')
+      await loadTeam()
+    } catch (removeError) {
+      console.error('Employee removal failed:', removeError)
+      setError(removeError.message || 'Could not remove the employee.')
     } finally {
       setSaving(false)
     }
@@ -278,6 +373,37 @@ function TeamScreen({ business, businessRole }) {
                 <span className={`team-role ${member.role}`}>
                   {member.role}
                 </span>
+
+                {member.role !== 'owner' && (
+                  <div className="team-member-actions">
+                    {businessRole === 'owner' && (
+                      <button
+                        className="team-action-button"
+                        onClick={() =>
+                          handleChangeRole(
+                            member,
+                            member.role === 'admin' ? 'cashier' : 'admin'
+                          )
+                        }
+                        disabled={saving}
+                      >
+                        {member.role === 'admin' ? 'Make cashier' : 'Make admin'}
+                      </button>
+                    )}
+
+                    {(businessRole === 'owner' ||
+                      (businessRole === 'admin' && member.role === 'cashier')) && (
+                      <button
+                        className="team-action-button team-remove-button"
+                        onClick={() => handleRemove(member)}
+                        disabled={saving}
+                      >
+                        <UserMinus size={14} />
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
