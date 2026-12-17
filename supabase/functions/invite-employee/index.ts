@@ -306,28 +306,43 @@ export default {
       });
 
       if (!resendResponse.ok) {
-        const { error: revokeError } = await ctx.supabaseAdmin
-          .from("business_invitations")
-          .update({ revoked_at: new Date().toISOString() })
-          .eq("id", invitation.id);
+        let resendErrorMessage = "Unknown email delivery error";
 
-        if (revokeError) {
-          return json({ error: "Email delivery failed and invitation cleanup also failed. Please contact support." }, 500);
+        try {
+          const resendError = await resendResponse.json();
+          resendErrorMessage =
+            typeof resendError?.message === "string"
+              ? resendError.message
+              : typeof resendError?.error === "string"
+                ? resendError.error
+                : JSON.stringify(resendError);
+        } catch {
+          resendErrorMessage = "Resend returned an unreadable error response";
         }
 
-        return json({ error: "The invitation email could not be sent. Please try again." }, 502);
-      }
-    } catch {
-      const { error: revokeError } = await ctx.supabaseAdmin
-        .from("business_invitations")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("id", invitation.id);
+        console.error("Resend email delivery failed:", {
+          status: resendResponse.status,
+          message: resendErrorMessage,
+        });
 
-      if (revokeError) {
-        return json({ error: "Email delivery failed and invitation cleanup also failed. Please contact support." }, 500);
+        return json({
+          message: "Invitation created, but email delivery failed. Share the invitation link manually.",
+          invitationId: invitation.id,
+          invitationUrl: invitationUrl.toString(),
+          expiresAt: expiresAt.toISOString(),
+          emailSent: false,
+        }, 201);
       }
+    } catch (emailError) {
+      console.error("Invitation email request failed:", emailError);
 
-      return json({ error: "The email service could not be reached. Please try again." }, 502);
+      return json({
+        message: "Invitation created, but the email service could not be reached. Share the invitation link manually.",
+        invitationId: invitation.id,
+        invitationUrl: invitationUrl.toString(),
+        expiresAt: expiresAt.toISOString(),
+        emailSent: false,
+      }, 201);
     }
 
     return json({

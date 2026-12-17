@@ -10,6 +10,7 @@ import {
   Search,
   UserRound,
   UserMinus,
+  Copy,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -20,16 +21,18 @@ function TeamScreen({ business, businessRole }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [invitationLink, setInvitationLink] = useState('')
   const [search, setSearch] = useState('')
   const [showInviteForm, setShowInviteForm] = useState(false)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('cashier')
 
+  const businessId = business?.id
   const canInviteAdmin = businessRole === 'owner'
   const canManageTeam = businessRole === 'owner' || businessRole === 'admin'
 
   const loadTeam = useCallback(async () => {
-    if (!business?.id || !canManageTeam) return
+    if (!businessId || !canManageTeam) return
 
     setLoading(true)
     setError('')
@@ -39,7 +42,7 @@ function TeamScreen({ business, businessRole }) {
         await supabase.functions.invoke('manage-employees', {
           body: {
             action: 'list',
-            businessId: business.id,
+            businessId,
           },
         })
 
@@ -81,17 +84,59 @@ function TeamScreen({ business, businessRole }) {
     } finally {
       setLoading(false)
     }
-  }, [business?.id, canManageTeam])
+  }, [businessId, canManageTeam])
 
   useEffect(() => {
-    loadTeam()
-  }, [loadTeam])
+    let cancelled = false
+
+    async function fetchTeam() {
+      if (!businessId || !canManageTeam) {
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      setError('')
+
+      try {
+        const { data, error: functionError } =
+          await supabase.functions.invoke('manage-employees', {
+            body: {
+              action: 'list',
+              businessId,
+            },
+          })
+
+        if (functionError) throw functionError
+        if (data?.error) throw new Error(data.error)
+
+        if (!cancelled) {
+          setMembers(data?.members || [])
+          setInvitations(data?.invitations || [])
+        }
+      } catch (loadError) {
+        console.error('Team loading failed:', loadError)
+        if (!cancelled) {
+          setError(loadError.message || 'Could not load your team.')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    fetchTeam()
+
+    return () => {
+      cancelled = true
+    }
+  }, [businessId, canManageTeam])
 
   const handleInvite = async (event) => {
     event.preventDefault()
 
     setError('')
     setSuccess('')
+    setInvitationLink('')
 
     const normalizedEmail = email.trim().toLowerCase()
 
@@ -117,10 +162,35 @@ function TeamScreen({ business, businessRole }) {
           },
         })
 
-      if (functionError) throw functionError
+      if (functionError) {
+        let message = functionError.message
+
+        try {
+          const response = functionError.context
+          if (response && typeof response.clone === 'function') {
+            const details = await response.clone().json()
+            if (details?.details) {
+              message = `${details.error || message} Reason: ${details.details}`
+            } else if (details?.error) {
+              message = details.error
+            }
+          }
+        } catch {
+          // Keep the original error if the response has no readable JSON.
+        }
+
+        console.error('Invitation function response:', {
+          message,
+          status: functionError.context?.status,
+        })
+
+        throw new Error(message)
+      }
+
       if (data?.error) throw new Error(data.error)
 
       setSuccess(data?.message || 'Invitation sent successfully.')
+      setInvitationLink(data?.invitationUrl || '')
       setEmail('')
       setRole('cashier')
       setShowInviteForm(false)
@@ -270,7 +340,42 @@ function TeamScreen({ business, businessRole }) {
       </div>
 
       {error && <div className="team-message error">{error}</div>}
-      {success && <div className="team-message success">{success}</div>}
+
+      {success && (
+        <div className="team-message success">
+          <p>{success}</p>
+
+          {invitationLink && (
+            <div className="team-invitation-link">
+              <input
+                type="text"
+                value={invitationLink}
+                readOnly
+                aria-label="Employee invitation link"
+                onFocus={(event) => event.target.select()}
+              />
+              <button
+                type="button"
+                className="primary-button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(invitationLink)
+                    setSuccess('Invitation link copied. Share it privately with the employee.')
+                  } catch {
+                    setError('Could not copy the link. Select the link above and copy it manually.')
+                  }
+                }}
+              >
+                <Copy size={16} />
+                Copy invitation link
+              </button>
+              <small>
+                Share this link privately with the invited employee. It expires after seven days.
+              </small>
+            </div>
+          )}
+        </div>
+      )}
 
       {showInviteForm && (
         <div className="team-panel">
